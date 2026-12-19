@@ -6,19 +6,33 @@ from message_parser import analyze_message
 app = Flask(__name__)
 
 
+# Home route
 @app.route("/")
 def home():
     return "LinkLens backend is running!"
 
 
+# Analysis API
 @app.route("/analyze", methods=["POST"])
 def analyze():
 
-    data = request.get_json()
+    # Read JSON input
+    data = request.get_json(silent=True)
 
-    if not data or "input" not in data:
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "Invalid JSON input"
+        }), 400
+
+    if "input" not in data:
         return jsonify({
             "error": "No input provided"
+        }), 400
+
+    # Validate input type
+    if not isinstance(data["input"], str):
+        return jsonify({
+            "error": "Input must be text"
         }), 400
 
     user_input = data["input"].strip()
@@ -28,6 +42,7 @@ def analyze():
             "error": "Input cannot be empty"
         }), 400
 
+    # Determine input type
     if " " not in user_input and "." in user_input:
         result = analyze_url(user_input)
     else:
@@ -36,5 +51,6 @@ def analyze():
     return jsonify(result)
 
 
+# Run Flask application
 if __name__ == "__main__":
     app.run(debug=True)

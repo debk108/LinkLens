@@ -5,6 +5,26 @@ import re
 from difflib import SequenceMatcher
 
 
+BRANDS = [
+    "google",
+    "paypal",
+    "amazon",
+    "microsoft",
+    "apple"
+]
+
+# Common multi-part public suffixes
+MULTI_PART_SUFFIXES = [
+    "co.uk",
+    "org.uk",
+    "com.au",
+    "co.in",
+    "com.in",
+    "co.jp",
+    "com.br"
+]
+
+
 # 1. Normalize URL
 def normalize_url(url):
     url = url.strip()
@@ -15,24 +35,80 @@ def normalize_url(url):
     return url
 
 
-# 2. Parse URL
+# 2. Validate and parse URL
 def parse_url(url):
+    if not isinstance(url, str) or not url.strip():
+        return None
+
     try:
         url = normalize_url(url)
+
+        # Reject whitespace
+        if re.search(r"\s", url):
+            return None
+
         parsed = urlparse(url)
 
-        if not parsed.hostname:
+        # Only allow HTTP and HTTPS
+        if parsed.scheme not in ("http", "https"):
             return None
+
+        if not parsed.netloc or not parsed.hostname:
+            return None
+
+        hostname = parsed.hostname.lower().rstrip(".")
+
+        # Validate port if one is present
+        if parsed.port is not None:
+            if not 1 <= parsed.port <= 65535:
+                return None
+
+        # Validate hostname
+        try:
+            ipaddress.ip_address(hostname)
+            is_ip = True
+        except ValueError:
+            is_ip = False
+
+        if not is_ip:
+            try:
+                ascii_hostname = hostname.encode("idna").decode("ascii")
+            except UnicodeError:
+                return None
+
+            if len(ascii_hostname) > 253:
+                return None
+
+            labels = ascii_hostname.split(".")
+
+            for label in labels:
+                if (
+                    not label
+                    or len(label) > 63
+                    or not re.fullmatch(
+                        r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?",
+                        label
+                    )
+                ):
+                    return None
+
+            # A domain must have at least two labels
+            if len(labels) < 2:
+                return None
+
+            # Reject numeric-only final labels
+            if labels[-1].isdigit():
+                return None
 
         return {
             "scheme": parsed.scheme,
-            "hostname": parsed.hostname.lower(),
+            "hostname": hostname,
             "username": parsed.username,
             "path": parsed.path,
             "full_url": url
         }
 
-    except ValueError:
+    except (ValueError, UnicodeError):
         return None
 
 
@@ -98,32 +174,36 @@ def check_characters(url):
     return findings
 
 
-# 8. Check domain similarity
-def check_similarity(hostname):
-    brands = [
-        "google",
-        "paypal",
-        "amazon",
-        "microsoft",
-        "apple"
-    ]
-
-    findings = []
-
+# 8. Get the main domain label
+def get_domain_label(hostname):
     parts = hostname.split(".")
 
     if len(parts) < 2:
+        return ""
+
+    suffix = ".".join(parts[-2:])
+
+    if suffix in MULTI_PART_SUFFIXES:
+        return parts[-3] if len(parts) >= 3 else ""
+
+    return parts[-2]
+
+
+# 9. Check domain similarity
+def check_similarity(hostname):
+    findings = []
+
+    domain = get_domain_label(hostname)
+
+    if not domain:
         return findings
 
-    # Compare the main domain label
-    domain = parts[-2].lower()
-
-    for brand in brands:
+    for brand in BRANDS:
         similarity = SequenceMatcher(
             None, domain, brand
         ).ratio()
 
-        if 0.65 <= similarity < 1.0:
+        if 0.75 <= similarity < 1.0:
             findings.append(
                 f"Domain resembles the brand {brand}"
             )
@@ -131,36 +211,31 @@ def check_similarity(hostname):
     return findings
 
 
-# 9. Check suspicious subdomains
+# 10. Check suspicious subdomains
 def check_subdomains(hostname):
     findings = []
 
-    brands = [
-        "google",
-        "paypal",
-        "amazon",
-        "microsoft",
-        "apple"
-    ]
-
     parts = hostname.split(".")
+    domain = get_domain_label(hostname)
 
-    if len(parts) < 3:
+    if not domain:
         return findings
 
-    # Everything before the last two labels
-    subdomains = parts[:-2]
-    main_domain = parts[-2]
+    # Identify labels before the main domain
+    domain_index = len(parts) - 2
 
-    # Too many subdomain levels
+    if ".".join(parts[-2:]) in MULTI_PART_SUFFIXES:
+        domain_index = len(parts) - 3
+
+    subdomains = parts[:domain_index]
+
     if len(subdomains) >= 3:
         findings.append(
             "Domain contains an unusually large number of subdomains"
         )
 
-    # Brand name used in a subdomain
     for subdomain in subdomains:
-        if subdomain in brands and main_domain not in brands:
+        if subdomain in BRANDS and domain not in BRANDS:
             findings.append(
                 f"Brand name '{subdomain}' appears in a subdomain"
             )
@@ -168,7 +243,7 @@ def check_subdomains(hostname):
     return findings
 
 
-# 10. Main URL analyzer
+# 11. Main URL analyzer
 def analyze_url(url):
     parsed = parse_url(url)
 
@@ -205,16 +280,12 @@ def analyze_url(url):
         score += 15
 
     # Check 4: Domain patterns
-    domain_findings = check_domain(hostname)
-
-    for finding in domain_findings:
+    for finding in check_domain(hostname):
         findings.append(finding)
         score += 15
 
     # Check 5: Suspicious characters
-    character_findings = check_characters(parsed["full_url"])
-
-    for finding in character_findings:
+    for finding in check_characters(parsed["full_url"]):
         findings.append(finding)
         score += 20
 
@@ -226,16 +297,12 @@ def analyze_url(url):
         score += 15
 
     # Check 7: Domain similarity
-    similarity_findings = check_similarity(hostname)
-
-    for finding in similarity_findings:
+    for finding in check_similarity(hostname):
         findings.append(finding)
         score += 25
 
     # Check 8: Suspicious subdomains
-    subdomain_findings = check_subdomains(hostname)
-
-    for finding in subdomain_findings:
+    for finding in check_subdomains(hostname):
         findings.append(finding)
         score += 20
 
