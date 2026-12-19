@@ -1,5 +1,5 @@
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template
 from analyzer import analyze_url
 from message_parser import analyze_message
 
@@ -9,7 +9,7 @@ app = Flask(__name__)
 # Home route
 @app.route("/")
 def home():
-    return "LinkLens backend is running!"
+    return render_template("index.html")
 
 
 # Analysis API

@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>LinkLens – Understand why a link is suspicious</title>
+
+    <meta name="description"
+          content="LinkLens analyses URLs and messages for phishing and scam warning signs and explains what it finds.">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <a class="skip-link" href="#analyse">Skip to analysis</a>
+
+    <!-- Navigation -->
+    <header class="site-header">
+        <div class="container nav">
+
+            <a class="brand" href="#home" aria-label="LinkLens home">
+                <svg class="brand-mark" viewBox="0 0 32 32"
+                     width="28" height="28" aria-hidden="true">
+                    <circle cx="14" cy="14" r="9"
+                            fill="none" stroke="currentColor"
+                            stroke-width="3"/>
+                    <path d="M21 21l7 7"
+                          stroke="currentColor"
+                          stroke-width="3"
+                          stroke-linecap="round"/>
+                    <path d="M10.5 14.5l2.5 2.5 5-5.5"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </svg>
+
+                <span>LinkLens</span>
+            </a>
+
+            <button class="nav-toggle"
+                    id="navToggle"
+                    aria-expanded="false"
+                    aria-controls="navLinks"
+                    aria-label="Toggle menu"
+                    type="button">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <nav class="nav-links" id="navLinks" aria-label="Main">
+                <a href="#home">Home</a>
+                <a href="#about">About</a>
+                <a href="#how-it-works">How It Works</a>
+            </nav>
+
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- Hero Section -->
+        <section class="hero container" id="home">
+
+            <div class="hero-copy">
+                <h1>Stay One Step Ahead of Online Scams.</h1>
+
+                <p class="lead">
+                    Don't just detect suspicious links. Understand why
+                    they're suspicious. LinkLens checks URLs and text
+                    messages for common phishing patterns, explains
+                    each warning sign in plain language and gives an
+                    indicative risk score.
+                </p>
+
+                <ul class="chips" aria-label="What LinkLens analyses">
+                    <li class="chip">URLs</li>
+                    <li class="chip">SMS</li>
+                    <li class="chip">Emails</li>
+                    <li class="chip">Chat messages</li>
+                </ul>
+            </div>
+
+            <!-- Illustrative Preview -->
+            <figure class="hero-visual" aria-hidden="true">
+
+                <div class="mock-bar">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+
+                <div class="mock-url">
+                    <span class="mock-ok">https://</span>
+                    <span class="mock-bad">paypa1-secure-login</span>
+                    <span class="mock-ok">.example</span>
+                </div>
+
+                <div class="mock-flags">
+                    <div>
+                        <i class="dot dot-high"></i>
+                        Multiple hyphens in domain
+                    </div>
+
+                    <div>
+                        <i class="dot dot-med"></i>
+                        Login keyword detected
+                    </div>
+
+                    <div>
+                        <i class="dot dot-low"></i>
+                        HTTPS does not guarantee safety
+                    </div>
+                </div>
+
+            </figure>
+
+        </section>
+
+
+        <!-- Analysis Section -->
+        <section class="container analysis"
+                 id="analyse"
+                 aria-labelledby="analyseTitle">
+
+            <div class="card">
+
+                <h2 id="analyseTitle">Check a link or message</h2>
+
+                <label class="sr-only" for="userInput">
+                    Suspicious URL or message
+                </label>
+
+                <textarea
+                    id="userInput"
+                    rows="6"
+                    maxlength="5000"
+                    placeholder="Paste a suspicious URL, SMS, email or message here..."
+                ></textarea>
+
+                <div class="input-meta">
+
+                    <span class="counter"
+                          id="charCounter"
+                          aria-live="polite">
+                        0 / 5000
+                    </span>
+
+                    <span class="privacy">
+                        Your input is analysed without being intentionally
+                        stored by LinkLens.
+                    </span>
+
+                </div>
+
+                <div class="actions">
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="analyseBtn">
+
+                        <span class="spinner" aria-hidden="true"></span>
+                        <span class="btn-label">Analyse</span>
+
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-ghost"
+                            id="clearBtn">
+                        Clear
+                    </button>
+
+                </div>
+
+                <p class="status error"
+                   id="errorBox"
+                   role="alert"
+                   hidden></p>
+
+                <p class="status info"
+                   id="loadingBox"
+                   role="status"
+                   hidden>
+                    Analysing. This usually takes a moment...
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- Results Section -->
+        <section class="container results"
+                 id="results"
+                 aria-live="polite"
+                 hidden>
+
+            <!-- Risk Summary -->
+            <div class="card result-summary" id="summaryCard">
+
+                <div class="gauge"
+                     id="gauge"
+                     role="img"
+                     aria-label="Risk score: 0 out of 100">
+
+                    <div class="gauge-inner">
+                        <strong id="scoreValue">0</strong>
+                        <span>out of 100</span>
+                    </div>
+
+                </div>
+
+                <div class="summary-body">
+
+                    <span class="badge" id="riskBadge">LOW</span>
+
+                    <h2 id="riskTitle">Low risk</h2>
+
+                    <div class="bar" aria-hidden="true">
+                        <div class="bar-fill" id="barFill"></div>
+                    </div>
+
+                    <p class="recommendation" id="recommendation"></p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Main Results -->
+            <div class="result-grid">
+
+                <div class="card" id="targetCard">
+                    <h3>Detected link</h3>
+                    <dl class="kv" id="targetList"></dl>
+                </div>
+
+                <div class="card" id="findingsCard">
+                    <h3>Warning signs</h3>
+                    <ul class="finding-list" id="findingsList"></ul>
+                </div>
+
+            </div>
+
+
+            <!-- Suspicious Phrases -->
+            <div class="card" id="phrasesCard" hidden>
+
+                <h3>Suspicious phrases</h3>
+
+                <div id="phrasesGroups"></div>
+
+            </div>
+
+
+            <!-- Extracted URL Analysis -->
+            <div class="card" id="urlResultsCard" hidden>
+
+                <h3>Links found in the message</h3>
+
+                <div class="url-results" id="urlResults"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- About Section -->
+        <section class="container info" id="about">
+
+            <h2>About LinkLens</h2>
+
+            <p>
+                Most scam checkers return a verdict and nothing else.
+                LinkLens shows its reasoning, so you learn what a scam
+                looks like and can spot the next one yourself.
+            </p>
+
+        </section>
+
+
+        <!-- How It Works -->
+        <section class="container info" id="how-it-works">
+
+            <h2>How it works</h2>
+
+            <ol class="steps">
+
+                <li>
+                    <strong>Paste</strong> a URL or the full text
+                    of a message.
+                </li>
+
+                <li>
+                    <strong>LinkLens</strong> looks for suspicious
+                    domains, URL tricks and pressure tactics.
+                </li>
+
+                <li>
+                    <strong>You get</strong> a risk score, the reasons
+                    behind it and a suggested next step.
+                </li>
+
+            </ol>
+
+            <p class="muted">
+                LinkLens never opens or visits the links you submit.
+            </p>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="site-footer">
+
+        <div class="container footer-grid">
+
+            <div>
+                <strong>LinkLens</strong>
+
+                <p>
+                    An explainable phishing and scam detection project
+                    that helps people understand online warning signs.
+                </p>
+            </div>
+
+            <p class="disclaimer">
+                Risk assessments are heuristic and not definitive proof
+                of malicious activity. A low score does not guarantee
+                safety. If in doubt, contact the organisation using
+                details you already trust.
+            </p>
+
+        </div>
+
+    </footer>
+
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
